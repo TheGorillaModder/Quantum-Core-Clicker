@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quantum Core Charger</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #000;
+            background-image: radial-gradient(circle at center, #1a233a 0%, #0c0d14 100%);
+            overflow: hidden;
+        }
+
+        .font-orbitron {
+            font-family: 'Orbitron', sans-serif;
+        }
+
+        /* Number flicker animation */
+        .number-flicker {
+            animation: flicker 0.1s ease-in-out;
+        }
+        @keyframes flicker {
+            0%, 100% { text-shadow: 0 0 2px #fff, 0 0 5px #fff, 0 0 8px #00aaff; color: #fff; }
+            50% { text-shadow: 0 0 5px #00aaff, 0 0 10px #00aaff, 0 0 20px #00aaff; color: #d4f0ff; }
+        }
+
+        /* Core pulsation and glow */
+        #core {
+            transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.5s ease, background 0.5s ease;
+            animation: pulse 5s infinite ease-in-out;
+        }
+        #core:hover {
+            transform: scale(1.08);
+        }
+        #core:active {
+            transform: scale(0.98);
+            transition-duration: 0.1s;
+        }
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        /* Particle effect */
+        .particle {
+            position: absolute;
+            background: radial-gradient(circle, #89f7fe 0%, #66a6ff 100%);
+            border-radius: 50%;
+            pointer-events: none;
+            animation: fly-out 0.7s ease-out forwards;
+        }
+        @keyframes fly-out {
+            0% { transform: scale(1); opacity: 1; }
+            100% { transform: scale(0) translate(var(--tx), var(--ty)); opacity: 0; }
+        }
+        
+        /* Custom scrollbar */
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: rgba(0,0,0,0.2); border-radius: 10px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(0, 170, 255, 0.4); border-radius: 10px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: rgba(0, 170, 255, 0.7); }
+
+        /* Upgrade button states */
+        .upgrade-btn {
+             transition: all 0.1s ease-out;
+        }
+        .upgrade-btn:active {
+            transform: translateY(2px);
+            border-bottom-width: 2px;
+        }
+        .upgrade-btn:disabled {
+            background-color: #374151;
+            cursor: not-allowed;
+            border-color: #4b5563;
+        }
+         .upgrade-btn:disabled .text-yellow-300 {
+            color: #9ca3af;
+        }
+        
+        .new-section-highlight {
+            animation: highlight-fade 2s ease-out;
+        }
+        @keyframes highlight-fade {
+            0% { background-color: rgba(0, 170, 255, 0.2); }
+            100% { background-color: transparent; }
+        }
+
+    </style>
+</head>
+<body class="text-gray-200">
+    <div id="game-container" class="w-screen h-screen flex flex-col md:flex-row">
+        
+        <!-- Left Panel: Core & Stats -->
+        <div class="flex-grow flex flex-col items-center justify-center p-4 relative overflow-hidden">
+            <!-- Stats Display -->
+            <div class="text-center absolute top-5 left-5 right-5 bg-black/30 backdrop-blur-sm p-4 rounded-xl border border-blue-500/20 z-10 grid grid-cols-2 gap-4">
+                <div>
+                    <h1 id="joules-display" class="font-orbitron text-3xl md:text-4xl font-black text-white" style="text-shadow: 0 0 10px #00aaff;">0</h1>
+                    <p class="text-blue-300 text-sm">Joules</p>
+                    <p id="jps-display" class="text-xs mt-1 text-cyan-300">0 J/s</p>
+                </div>
+                <div id="fragments-stats-container" class="hidden">
+                     <h1 id="fragments-display" class="font-orbitron text-3xl md:text-4xl font-black text-purple-300" style="text-shadow: 0 0 10px #a855f7;">0</h1>
+                     <p class="text-purple-300 text-sm">Quantum Fragments</p>
+                     <p id="fragments-boost-display" class="text-xs mt-1 text-fuchsia-300">+0% Boost</p>
+                </div>
+            </div>
+
+            <!-- Quantum Core -->
+            <div id="core" class="w-48 h-48 md:w-64 md:h-64 rounded-full cursor-pointer flex items-center justify-center select-none">
+            </div>
+
+             <!-- Floating text container -->
+            <div id="floating-text-container" class="absolute inset-0 pointer-events-none"></div>
+
+        </div>
+
+        <!-- Right Panel: Upgrades -->
+        <div class="w-full md:w-96 bg-gray-900/70 backdrop-blur-md border-l-2 border-blue-800/50 flex flex-col h-1/2 md:h-full">
+            <div class="flex border-b-2 border-blue-800/50 bg-black/20">
+                <button id="upgrades-tab-btn" class="flex-1 p-3 font-orbitron text-lg bg-blue-900/50 border-r border-blue-800/50">Upgrades</button>
+                <button id="singularity-tab-btn" class="flex-1 p-3 font-orbitron text-lg text-gray-500">Singularity</button>
+            </div>
+            
+            <div id="upgrades-panel" class="flex-grow p-4 overflow-y-auto custom-scrollbar space-y-6">
+                <!-- Upgrade sections will be injected here -->
+            </div>
+
+            <div id="singularity-panel" class="hidden flex-grow p-4 overflow-y-auto custom-scrollbar items-center justify-center flex-col text-center">
+                <h3 class="font-orbitron text-2xl text-purple-300">Trigger Singularity</h3>
+                <p class="text-sm text-gray-400 mt-2 mb-6">Reset your progress to gain Quantum Fragments, providing a permanent boost to all Joule production.</p>
+                <div class="bg-black/30 p-4 rounded-lg border border-purple-500/50">
+                    <p class="text-gray-400">Requires:</p>
+                    <p id="singularity-cost-display" class="font-orbitron text-2xl text-white my-1">1.00T Joules</p>
+                    <p class="text-gray-400">On Reset:</p>
+                    <p id="singularity-reward-display" class="font-orbitron text-2xl text-purple-300">+1 Quantum Fragment</p>
+                </div>
+                <button id="singularity-btn" class="w-full mt-6 bg-purple-600 hover:bg-purple-700 text-white font-bold py-3 px-4 rounded border-b-4 border-purple-800 hover:border-purple-900 transition-all duration-100 disabled:bg-gray-600 disabled:border-gray-700 disabled:cursor-not-allowed">Collapse the Universe</button>
+            </div>
+
+             <div class="p-4 border-t-2 border-blue-800/50">
+                <button id="save-btn" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded transition-colors duration-200">Save Progress</button>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const defaultGameData = {
+                joules: 0,
+                maxJoules: 0,
+                joulesPerClick: 1,
+                joulesPerSecond: 0,
+                quantumFragments: 0,
+                singularityCost: 1e12, // 1 Trillion
+                upgrades: {
+                    // Manual
+                    jpc: { level: 0, baseCost: 10, costScale: 1.15 },
+                    jpc_amp: { level: 0, baseCost: 1000, costScale: 1.5 },
+                    synergy: { level: 0, baseCost: 5000, costScale: 2.5, baseBonus: 0.001 },
+                    // Automatic
+                    drones: { level: 0, baseCost: 100, costScale: 1.20, baseOutput: 1 },
+                    collectors: { level: 0, baseCost: 2000, costScale: 1.22, baseOutput: 10 },
+                    miners: { level: 0, baseCost: 50000, costScale: 1.25, baseOutput: 150 },
+                    harvesters: { level: 0, baseCost: 1e6, costScale: 1.28, baseOutput: 2500 },
+                    // Infrastructure
+                    conduits: { level: 0, baseCost: 5000, costScale: 1.8, baseMultiplier: 2 },
+                    power_grids: { level: 0, baseCost: 1e7, costScale: 1.8, baseBonus: 0.01 },
+                    // Research
+                    labs: { level: 0, baseCost: 1e9, costScale: 2.0, baseBonus: 0.01 },
+                }
+            };
+            let gameData = JSON.parse(JSON.stringify(defaultGameData));
+
+            const dom = {
+                joulesDisplay: document.getElementById('joules-display'),
+                jpsDisplay: document.getElementById('jps-display'),
+                core: document.getElementById('core'),
+                upgradesContainer: document.getElementById('upgrades-panel'),
+                floatingTextContainer: document.getElementById('floating-text-container'),
+                saveBtn: document.getElementById('save-btn'),
+                fragmentsDisplay: document.getElementById('fragments-display'),
+                fragmentsBoostDisplay: document.getElementById('fragments-boost-display'),
+                fragmentsStatsContainer: document.getElementById('fragments-stats-container'),
+                upgradesTabBtn: document.getElementById('upgrades-tab-btn'),
+                singularityTabBtn: document.getElementById('singularity-tab-btn'),
+                upgradesPanel: document.getElementById('upgrades-panel'),
+                singularityPanel: document.getElementById('singularity-panel'),
+                singularityCostDisplay: document.getElementById('singularity-cost-display'),
+                singularityRewardDisplay: document.getElementById('singularity-reward-display'),
+                singularityBtn: document.getElementById('singularity-btn'),
+            };
+
+            const formatNumber = (num) => {
+                if (num < 1000) return num.toFixed(num === 0 ? 0 : 2);
+                const suffixes = ["", "K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No", "Dc", "Ud", "Dd"];
+                const i = Math.floor(Math.log10(num) / 3);
+                if (i >= suffixes.length) return num.toExponential(2);
+                return (num / Math.pow(1000, i)).toFixed(2) + suffixes[i];
+            };
+
+            const updateStats = () => {
+                dom.joulesDisplay.textContent = formatNumber(gameData.joules);
+                dom.jpsDisplay.textContent = `${formatNumber(gameData.joulesPerSecond)} J/s`;
+                if (gameData.quantumFragments > 0) {
+                    dom.fragmentsStatsContainer.classList.remove('hidden');
+                    dom.fragmentsDisplay.textContent = gameData.quantumFragments;
+                    const boost = gameData.quantumFragments * 10; // 10% boost per fragment
+                    dom.fragmentsBoostDisplay.textContent = `+${boost}% Boost`;
+                }
+            };
+            
+            const handleCoreClick = (e) => {
+                const clickValue = gameData.joulesPerClick;
+                gameData.joules += clickValue;
+                dom.joulesDisplay.classList.add('number-flicker');
+                
+                createFloatingText(`+${formatNumber(clickValue)}`, e.clientX, e.clientY);
+
+                for (let i = 0; i < 5; i++) {
+                    createParticle(e.clientX, e.clientY);
+                }
+
+                setTimeout(() => dom.joulesDisplay.classList.remove('number-flicker'), 100);
+                updateUI();
+            };
+
+            const createFloatingText = (text, x, y) => {
+                const el = document.createElement('div');
+                el.className = 'absolute font-orbitron text-white text-lg font-bold pointer-events-none';
+                el.style.left = `${x-25}px`;
+                el.style.top = `${y-25}px`;
+                el.style.textShadow = '0 0 5px #00aaff';
+                el.textContent = text;
+                dom.floatingTextContainer.appendChild(el);
+                
+                el.animate([{ transform: 'translateY(0px)', opacity: 1 }, { transform: 'translateY(-100px)', opacity: 0 }], { duration: 1500, easing: 'ease-out' });
+                setTimeout(() => el.remove(), 1500);
+            };
+
+            const createParticle = (x, y) => {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                const size = Math.random() * 8 + 4;
+                particle.style.width = `${size}px`;
+                particle.style.height = `${size}px`;
+                particle.style.left = `${x}px`;
+                particle.style.top = `${y}px`;
+                
+                const angle = Math.random() * 2 * Math.PI;
+                const distance = Math.random() * 50 + 50;
+                particle.style.setProperty('--tx', `${Math.cos(angle) * distance}px`);
+                particle.style.setProperty('--ty', `${Math.sin(angle) * distance}px`);
+
+                dom.floatingTextContainer.appendChild(particle);
+                setTimeout(() => particle.remove(), 700);
+            };
+
+            const calculateCost = (upgradeKey) => {
+                const upgrade = gameData.upgrades[upgradeKey];
+                return Math.floor(upgrade.baseCost * Math.pow(upgrade.costScale, upgrade.level));
+            };
+            
+            const recalculateValues = () => {
+                 const fragmentBoost = 1 + (gameData.quantumFragments * 0.10); // 10% per fragment
+                const powerGridBoost = 1 + (gameData.upgrades.power_grids.level * gameData.upgrades.power_grids.baseBonus);
+                const labBoost = 1 + (gameData.upgrades.labs.level * gameData.upgrades.labs.baseBonus);
+                const globalJpsMultiplier = fragmentBoost * powerGridBoost * labBoost;
+
+                let totalJPS = 0;
+                totalJPS += gameData.upgrades.drones.level * gameData.upgrades.drones.baseOutput;
+                totalJPS += gameData.upgrades.collectors.level * gameData.upgrades.collectors.baseOutput;
+                totalJPS += gameData.upgrades.miners.level * gameData.upgrades.miners.baseOutput;
+                totalJPS += gameData.upgrades.harvesters.level * gameData.upgrades.harvesters.baseOutput;
+                
+                const conduitMultiplier = Math.pow(gameData.upgrades.conduits.baseMultiplier, gameData.upgrades.conduits.level);
+                gameData.joulesPerSecond = totalJPS * conduitMultiplier * globalJpsMultiplier;
+
+                const baseJPC = 1 + gameData.upgrades.jpc.level + (gameData.upgrades.jpc_amp.level * 10);
+                const synergyBonus = gameData.joulesPerSecond * gameData.upgrades.synergy.level * gameData.upgrades.synergy.baseBonus;
+                gameData.joulesPerClick = (baseJPC * globalJpsMultiplier) + synergyBonus;
+            };
+
+            const buyUpgrade = (key) => {
+                const cost = calculateCost(key);
+                if (gameData.joules >= cost) {
+                    gameData.joules -= cost;
+                    gameData.upgrades[key].level++;
+                    recalculateValues();
+                    updateUI();
+                }
+            };
+            
+            const upgradesDefinition = [
+                {
+                    title: "Manual Charging",
+                    unlocksAt: 0,
+                    items: [
+                        { key: 'jpc', name: 'Joule Converters', description: 'Increases base Joules per click by 1.' },
+                        { key: 'jpc_amp', name: 'Click Amplifiers', description: 'Increases base Joules per click by 10.', unlocksAt: 500 },
+                        { key: 'synergy', name: 'Synergy Circuits', description: 'Adds a % of JPS to each click.', unlocksAt: 2500 }
+                    ]
+                },
+                {
+                    title: "Automatic Generation",
+                    unlocksAt: 20,
+                    items: [
+                        { key: 'drones', name: 'Quantum Drones', description: 'Generates 1 J/s.' },
+                        { key: 'collectors', name: 'Photon Collectors', description: 'Generates 10 J/s.', unlocksAt: 1000 },
+                        { key: 'miners', name: 'Neutrino Miners', description: 'Generates 150 J/s.', unlocksAt: 25000 },
+                        { key: 'harvesters', name: 'Dark Matter Harvesters', description: 'Generates 2,500 J/s.', unlocksAt: 5e5 }
+                    ]
+                },
+                 {
+                    title: "Infrastructure",
+                    unlocksAt: 10000,
+                    items: [
+                        { key: 'conduits', name: 'Subspace Conduits', description: 'Doubles the output of all automatic generation.' },
+                        { key: 'power_grids', name: 'Power Grids', description: 'Adds a global +1% bonus to JPS.', unlocksAt: 1e7}
+                    ]
+                },
+                 {
+                    title: "Advanced Research",
+                    unlocksAt: 1e8,
+                    items: [
+                        { key: 'labs', name: 'Research Labs', description: 'Provides a global +1% bonus to ALL Joules.' }
+                    ]
+                }
+            ];
+
+            const renderUpgrades = () => {
+                dom.upgradesContainer.innerHTML = '';
+                let somethingRendered = false;
+                
+                upgradesDefinition.forEach(section => {
+                    if (gameData.maxJoules < section.unlocksAt) return;
+
+                    const sectionId = `section-${section.title.replace(/\s+/g, '-')}`;
+                    let sectionEl = document.getElementById(sectionId);
+                    if (!sectionEl) {
+                        sectionEl = document.createElement('div');
+                        sectionEl.id = sectionId;
+                        sectionEl.innerHTML = `<h3 class="font-orbitron text-lg text-blue-300 mb-2">${section.title}</h3>`;
+                        const wasHidden = !dom.upgradesContainer.querySelector(`#${sectionId}`);
+                        if(wasHidden && section.unlocksAt > 0) {
+                            sectionEl.classList.add('new-section-highlight');
+                        }
+                        dom.upgradesContainer.appendChild(sectionEl);
+                    }
+                    
+                    let listEl = sectionEl.querySelector('.upgrade-list');
+                    if (!listEl) {
+                        listEl = document.createElement('div');
+                        listEl.className = 'space-y-2 upgrade-list';
+                        sectionEl.appendChild(listEl);
+                    }
+                    
+                    listEl.innerHTML = ''; // Clear and re-render items to update costs and levels
+
+                    section.items.forEach(item => {
+                        if (gameData.maxJoules < (item.unlocksAt || 0)) return;
+                        
+                        const upgrade = gameData.upgrades[item.key];
+                        const cost = calculateCost(item.key);
+                        const itemEl = document.createElement('div');
+                        itemEl.className = 'bg-black/30 p-3 rounded-lg border border-blue-900 flex justify-between items-center';
+                        itemEl.innerHTML = `
+                            <div>
+                                <p class="font-semibold">${item.name} <span class="text-sm text-gray-400">(Lvl ${upgrade.level})</span></p>
+                                <p class="text-xs text-gray-500">${item.description}</p>
+                                <p class="text-sm font-bold text-yellow-300">Cost: ${formatNumber(cost)}</p>
+                            </div>
+                            <button data-key="${item.key}" class="upgrade-btn bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded border-b-4 border-blue-800 hover:border-blue-900">Buy</button>
+                        `;
+                        listEl.appendChild(itemEl);
+                        somethingRendered = true;
+                    });
+                });
+                
+                 if (!somethingRendered) {
+                     dom.upgradesContainer.innerHTML = `<p class="text-center text-gray-500">Click the core to begin...</p>`;
+                 }
+                
+                document.querySelectorAll('.upgrade-btn').forEach(btn => {
+                    const key = btn.dataset.key;
+                    btn.onclick = () => buyUpgrade(key);
+                    btn.disabled = gameData.joules < calculateCost(key);
+                });
+            };
+
+            const updateCoreAppearance = () => {
+                const level = Math.floor(Math.log10(gameData.joules + 1));
+                let style = { bg: '', shadow: '' };
+                if (level < 6) { style.bg = 'radial-gradient(circle, #89f7fe 0%, #1f4287 70%)'; style.shadow = '0 0 20px 5px rgba(0, 170, 255, 0.3), 0 0 40px 10px rgba(77, 195, 255, 0.2), inset 0 0 15px 0px rgba(121, 212, 255, 0.5)';
+                } else if (level < 9) { style.bg = 'radial-gradient(circle, #fdd8a9 0%, #d13f0f 70%)'; style.shadow = '0 0 25px 7px rgba(253, 216, 169, 0.4), 0 0 45px 12px rgba(209, 63, 15, 0.3), inset 0 0 20px 0px rgba(255, 230, 200, 0.5)';
+                } else if (level < 12) { style.bg = 'radial-gradient(circle, #d9a7f7 0%, #5d0c7d 70%)'; style.shadow = '0 0 30px 8px rgba(217, 167, 247, 0.4), 0 0 50px 15px rgba(93, 12, 125, 0.3), inset 0 0 25px 0px rgba(230, 200, 255, 0.5)';
+                } else if (level < 15) { style.bg = 'radial-gradient(circle, #ffffff 0%, #505050 70%)'; style.shadow = '0 0 35px 10px rgba(255, 255, 255, 0.5), 0 0 60px 20px rgba(200, 200, 200, 0.4), inset 0 0 30px 0px rgba(255, 255, 255, 0.6)';
+                } else { style.bg = 'radial-gradient(circle, #fff3b0 0%, #ff0000 50%, #000000 95%)'; style.shadow = '0 0 40px 12px rgba(255, 0, 0, 0.6), 0 0 70px 25px rgba(255, 243, 176, 0.5), inset 0 0 35px 0px rgba(255, 255, 255, 0.7)';
+                }
+                dom.core.style.background = style.bg;
+                dom.core.style.boxShadow = style.shadow;
+            };
+            
+            const handleSingularity = () => {
+                if (gameData.joules < gameData.singularityCost) return;
+                const fragmentsGained = Math.max(1, Math.floor(Math.log10(gameData.joules / 1e11)));
+                const oldFragments = gameData.quantumFragments;
+                const oldSingularityCost = gameData.singularityCost;
+                
+                const maxJoulesBeforeReset = gameData.maxJoules;
+                gameData = JSON.parse(JSON.stringify(defaultGameData));
+                gameData.maxJoules = maxJoulesBeforeReset;
+                gameData.quantumFragments = oldFragments + fragmentsGained;
+                gameData.singularityCost = oldSingularityCost * 100;
+                
+                recalculateValues();
+                updateUI();
+            };
+
+            const renderSingularity = () => {
+                dom.singularityCostDisplay.textContent = `${formatNumber(gameData.singularityCost)} Joules`;
+                const fragmentsGained = gameData.joules >= 1e12 ? Math.max(1, Math.floor(Math.log10(gameData.joules / 1e11))) : 0;
+                dom.singularityRewardDisplay.textContent = `+${fragmentsGained} Quantum Fragment${fragmentsGained === 1 ? '' : 's'}`;
+                dom.singularityBtn.disabled = gameData.joules < gameData.singularityCost;
+            };
+
+            const updateUI = () => {
+                if (gameData.joules > gameData.maxJoules) {
+                    gameData.maxJoules = gameData.joules;
+                }
+                updateStats();
+                renderUpgrades();
+                updateCoreAppearance();
+                renderSingularity();
+            };
+            
+            const saveGame = () => {
+                localStorage.setItem('quantumCoreChargerSave', JSON.stringify(gameData));
+                dom.saveBtn.textContent = "Saved!";
+                setTimeout(() => { dom.saveBtn.textContent = "Save Progress" }, 1500);
+            };
+
+            const loadGame = () => {
+                const savedGame = localStorage.getItem('quantumCoreChargerSave');
+                if (savedGame) {
+                    const parsedSave = JSON.parse(savedGame);
+                    const tempGameData = JSON.parse(JSON.stringify(defaultGameData));
+                    Object.assign(tempGameData, parsedSave);
+                    gameData = tempGameData;
+                }
+                recalculateValues();
+            };
+
+            const switchTabs = (tab) => {
+                if (tab === 'upgrades') {
+                    dom.upgradesPanel.classList.remove('hidden');
+                    dom.singularityPanel.classList.add('hidden');
+                    dom.upgradesTabBtn.classList.add('bg-blue-900/50');
+                    dom.upgradesTabBtn.classList.remove('text-gray-500');
+                    dom.singularityTabBtn.classList.remove('bg-blue-900/50');
+                    dom.singularityTabBtn.classList.add('text-gray-500');
+                } else {
+                    dom.upgradesPanel.classList.add('hidden');
+                    dom.singularityPanel.classList.remove('hidden');
+                    dom.singularityPanel.classList.add('flex');
+                    dom.singularityTabBtn.classList.add('bg-blue-900/50');
+                    dom.singularityTabBtn.classList.remove('text-gray-500');
+                    dom.upgradesTabBtn.classList.remove('bg-blue-900/50');
+                    dom.upgradesTabBtn.classList.add('text-gray-500');
+                }
+            }
+
+            const gameLoop = () => {
+                if (gameData.joulesPerSecond > 0) {
+                    gameData.joules += gameData.joulesPerSecond / 10;
+                }
+                updateUI();
+            };
+
+            // --- INITIALIZATION ---
+            loadGame();
+            dom.core.addEventListener('click', handleCoreClick);
+            dom.saveBtn.addEventListener('click', saveGame);
+            dom.upgradesTabBtn.addEventListener('click', () => switchTabs('upgrades'));
+            dom.singularityTabBtn.addEventListener('click', () => switchTabs('singularity'));
+            dom.singularityBtn.addEventListener('click', handleSingularity);
+            setInterval(gameLoop, 100);
+            updateUI();
+        });
+    </script>
+</body>
+</html>
+
